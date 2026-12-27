@@ -1,0 +1,15 @@
+{
+  "name": "Cat Translator",
+  "short_name": "CatTalk",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#e84118",
+  "theme_color": "#e84118",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/616/616408.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

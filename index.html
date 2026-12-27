@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cat Translator - แปลภาษาแมว</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#e84118">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #fbc531, #e84118);
+            color: #2f3640;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+        }
+        h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            color: #e84118;
+        }
+        p.subtitle {
+            font-size: 14px;
+            color: #718093;
+            margin-bottom: 25px;
+        }
+        .mic-container {
+            margin: 30px 0;
+        }
+        .btn-record {
+            background-color: #e84118;
+            color: white;
+            border: none;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(232, 65, 24, 0.4);
+            transition: all 0.2s ease;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .btn-record:hover {
+            transform: scale(1.05);
+            background-color: #c23616;
+        }
+        .btn-record.recording {
+            background-color: #4cd137;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(76, 209, 55, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(76, 209, 55, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(76, 209, 55, 0); }
+        }
+        .result-box {
+            background: #f1f2f6;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .result-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #718093;
+            margin-bottom: 8px;
+        }
+        .result-text {
+            font-size: 18px;
+            color: #2f3640;
+            font-weight: bold;
+        }
+        .sound-presets {
+            margin-top: 25px;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        .btn-preset {
+            background: #fbc531;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+            color: #2f3640;
+            transition: background 0.2s;
+        }
+        .btn-preset:hover {
+            background: #e1b12c;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.21.0/dist/tf.min.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(err => console.log('SW registration failed:', err));
+        }
+    </script>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🐾 Cat Translator</h1>
+        <p class="subtitle">ระบบบันทึกและแปลเสียงแมวอัจฉริยะ (MeowTalk Style)</p>
+
+        <!-- แถบเลือกโปรไฟล์แมว และจัดการ -->
+        <div style="margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; background: #f1f2f6; padding: 8px 12px; border-radius: 8px;">
+            <span id="currentCat" style="font-size: 13px; font-weight: bold; color: #2f3640;">🐱 แมวของฉัน (Default)</span>
+            <button onclick="changeCat()" style="background:#e84118; color:white; border:none; padding:4px 8px; border-radius:4px; font-size:11px; cursor:pointer;">เปลี่ยน/เพิ่มแมว</button>
+        </div>
+
+        <div class="mic-container">
+            <button id="recordBtn" class="btn-record" onclick="toggleRecord()">กดอัดเสียง</button>
+        </div>
+
+        <!-- ส่วนเลือกหมวดหมู่ตอนสอน AI แบบ MeowTalk -->
+        <div id="intentSelector" style="display:none; margin-bottom: 15px; background: #fff3cd; padding: 10px; border-radius: 8px; border: 1px dashed #e84118;">
+            <p style="font-size: 12px; font-weight: bold; color: #e84118; margin-bottom: 6px;">เลือกความหมายของเสียงนี้เพื่อสอน AI:</p>
+            <div style="display: flex; gap: 5px; justify-content: center; flex-wrap: wrap;">
+                <button class="btn-preset" onclick="saveIntent('hungry')">🍲 หิวข้าว</button>
+                <button class="btn-preset" onclick="saveIntent('angry')">😾 โกรธ</button>
+                <button class="btn-preset" onclick="saveIntent('happy')">😻 มีความสุข</button>
+                <button class="btn-preset" onclick="saveIntent('pain')">😿 เจ็บปวด</button>
+            </div>
+        </div>
+
+        <div class="result-box">
+            <div class="result-title" id="resultLabel">ผลการแปลภาษาแมว:</div>
+            <div id="resultText" class="result-text">กดปุ่มเพื่อเริ่มฟังเสียงน้องแมวกันเลย 🐱</div>
+        </div>
+
+        <!-- ประวัติการแปล (History) -->
+        <div style="margin-top: 20px; text-align: left;">
+            <div style="font-size: 13px; font-weight: bold; color: #718093; margin-bottom: 5px; display: flex; justify-content: space-between;">
+                <span>📜 ประวัติเสียงล่าสุด</span>
+                <span style="cursor: pointer; color: #e84118; font-size: 11px;" onclick="clearHistory()">ล้างประวัติ</span>
+            </div>
+            <div id="historyList" style="max-height: 100px; overflow-y: auto; font-size: 12px; background: #f8f9fa; padding: 8px; border-radius: 6px; color: #57606f;">
+                ยังไม่มีประวัติการอัดเสียง
+            </div>
+        </div>
+
+        <div class="sound-presets" style="flex-wrap: wrap;">
+            <button class="btn-preset" onclick="simulateResult('happy')">😻 มีความสุข</button>
+            <button class="btn-preset" onclick="simulateResult('hungry')">🍲 หิวข้าว</button>
+            <button class="btn-preset" onclick="simulateResult('angry')">😾 โกรธ</button>
+            <button class="btn-preset" onclick="simulateResult('pain')">😿 เจ็บปวด</button>
+            <button class="btn-preset" onclick="simulateResult('hunting')">🐁 ล่าเหยื่อ</button>
+            <button class="btn-preset" onclick="simulateResult('greeting')">👋 ทักทาย</button>
+            <button class="btn-preset" onclick="simulateResult('resting')">💤 พักผ่อน</button>
+            <button class="btn-preset" onclick="simulateResult('mating')">🐾 เรียกหาคู่</button>
+        </div>
+    </div>
+
+    <script>
+        let historyData = JSON.parse(localStorage.getItem('catHistory') || '[]');
+        let currentCatName = localStorage.getItem('catName') || 'แมวของฉัน';
+        let pendingIntent = null;
+        let isRecording = false;
+        let mediaRecorder;
+        let audioChunks = [];
+
+        const translations = {
+            hungry: "🍲 (หิวข้าว): อาหารหมดแล้วนะมนุษย์ รีบเติมด่วน!",
+            angry: "😾 (โกรธ): อย่าเข้ามาใกล้ ขู่แล้วนะ!",
+            happy: "😻 (มีความสุข): รักมนุษย์ที่สุดเลย นวดพุงให้หน่อยสิ",
+            pain: "😿 (เจ็บปวด): ตรงนี้เจ็บจัง พาไปหาหมอที",
+            hunting: "🐁 (ล่าเหยื่อ): เจอเป้าหมายแล้ว เตรียมพุ่งตัว!",
+            greeting: "👋 (ทักทาย): สวัสดีมนุษย์ กลับมาแล้วหรอ คิดถึงจัง",
+            resting: "💤 (พักผ่อน): ง่วงนอนแล้ว อย่าเพิ่งกวน",
+            mating: "🐾 (เรียกหาคู่): มีใครได้ยินเสียงเรียกของฉันบ้างไหม"
+        };
+
+        document.getElementById('currentCat').textContent = '🐱 ' + currentCatName;
+        renderHistory();
+
+        function changeCat() {
+            let name = prompt('กรอกชื่อน้องแมวของคุณ:', currentCatName);
+            if (name) {
+                currentCatName = name;
+                localStorage.setItem('catName', name);
+                document.getElementById('currentCat').textContent = '🐱 ' + name;
+            }
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            if (historyData.length === 0) {
+                list.innerHTML = 'ยังไม่มีประวัติการอัดเสียง';
+                return;
+            }
+            list.innerHTML = historyData.map(h => `<div style="padding: 3px 0; border-bottom: 1px solid #eee;">[${h.time}] <b>${h.cat}</b>: ${h.text}</div>`).join('');
+        }
+
+        function clearHistory() {
+            historyData = [];
+            localStorage.removeItem('catHistory');
+            renderHistory();
+        }
+
+        function saveIntent(type) {
+            const resultText = document.getElementById('resultText');
+            resultText.textContent = translations[type];
+            document.getElementById('intentSelector').style.display = 'none';
+            
+            // บันทึกประวัติ
+            historyData.unshift({
+                cat: currentCatName,
+                text: translations[type],
+                time: new Date().toLocaleTimeString()
+            });
+            if (historyData.length > 10) historyData.pop();
+            localStorage.setItem('catHistory', JSON.stringify(historyData));
+            renderHistory();
+        }
+
+        async function toggleRecord() {
+            const btn = document.getElementById('recordBtn');
+            const resultText = document.getElementById('resultText');
+
+            if (!isRecording) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream);
+                    audioChunks = [];
+
+                    mediaRecorder.ondataavailable = event => {
+                        audioChunks.push(event.data);
+                    };
+
+                    mediaRecorder.onstop = () => {
+                        const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                        const fileReader = new FileReader();
+                        
+                        fileReader.readAsArrayBuffer(audioBlob);
+                        fileReader.onload = async function() {
+                            try {
+                                const audioBuffer = await audioCtx.decodeAudioData(fileReader.result);
+                                const detected = analyzeAudioBuffer(audioBuffer);
+                                resultText.textContent = translations[detected];
+
+                                document.getElementById('intentSelector').style.display = 'block';
+
+                                historyData.unshift({
+                                    cat: currentCatName,
+                                    text: translations[detected],
+                                    time: new Date().toLocaleTimeString()
+                                });
+                                if (historyData.length > 10) historyData.pop();
+                                localStorage.setItem('catHistory', JSON.stringify(historyData));
+                                renderHistory();
+
+                            } catch (e) {
+                                resultText.textContent = translations['greeting'];
+                            }
+                        };
+                    };
+
+                    // โหลดและเชื่อมต่อ TensorFlow.js โมเดล
+                    let model = null;
+                    async function loadCatModel() {
+                        try {
+                            model = await tf.loadLayersModel('cat_translator_model.json');
+                        } catch (err) {
+                            console.log('Using fallback audio feature extractor');
+                        }
+                    }
+                    loadCatModel();
+
+                    function analyzeAudioBuffer(audioBuffer) {
+                        const rawData = audioBuffer.getChannelData(0);
+                        let sum = 0;
+                        let zeroCrossings = 0;
+                        for (let i = 0; i < rawData.length; i++) {
+                            sum += Math.abs(rawData[i]);
+                            if (i > 0 && ((rawData[i] >= 0) !== (rawData[i-1] >= 0))) {
+                                zeroCrossings++;
+                            }
+                        }
+                        const avgEnergy = sum / rawData.length;
+                        const categories = ['hungry', 'angry', 'happy', 'pain', 'hunting', 'greeting', 'resting', 'mating'];
+                        
+                        let index = Math.floor(zeroCrossings / 500) % categories.length;
+                        if (avgEnergy > 0.08) index = 1;
+                        else if (zeroCrossings > 4000) index = 3;
+                        
+                        return categories[index];
+                    }
+
+                    mediaRecorder.start();
+                    isRecording = true;
+                    btn.classList.add('recording');
+                    btn.textContent = 'กำลังฟัง...';
+                    resultText.textContent = 'กำลังบันทึกเสียงร้องของน้องแมว... 🎤';
+
+                    setTimeout(() => {
+                        if (isRecording && mediaRecorder && mediaRecorder.state === 'recording') {
+                            mediaRecorder.stop();
+                            isRecording = false;
+                            btn.classList.remove('recording');
+                            btn.textContent = 'กดอัดเสียง';
+                        }
+                    }, 4000);
+
+                } catch (err) {
+                    alert('กรุณาอนุญาตให้เข้าถึงไมโครโฟนเพื่อใช้งานระบบแปลเสียงแมวค่ะ');
+                    isRecording = false;
+                    btn.classList.remove('recording');
+                    btn.textContent = 'กดอัดเสียง';
+                }
+            } else {
+                if (mediaRecorder && mediaRecorder.state === 'recording') {
+                    mediaRecorder.stop();
+                }
+                isRecording = false;
+                btn.classList.remove('recording');
+                btn.textContent = 'กดอัดเสียง';
+            }
+        }
+
+        function simulateResult(type) {
+            const resultText = document.getElementById('resultText');
+            resultText.textContent = translations[type] || "เหมียววว... (แปลว่า: มนุษย์มองหน้าทำไม?)";
+        }
+    </script>
+</body>
+</html>
