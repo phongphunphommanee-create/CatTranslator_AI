@@ -2,116 +2,117 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Cat Translator - แปลภาษาแมว</title>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#e84118">
     <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
+        :root { --brand: #e84118; --brand2: #ee5253; --ink: #2f3640; --muted: #718093; --bg: #f1f2f6; --accent: #fbc531; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        html, body { height: 100%; }
         body {
-            background: #ffffff;
-            color: #2f3640;
-            width: 100vw;
-            height: 100dvh;
-            overflow: hidden;
-            display: flex;
-            justify-content: center;
+            background: linear-gradient(160deg, #fff4ef, #f1f2f6 60%);
+            color: var(--ink);
+            display: flex; justify-content: center; align-items: center;
+            -webkit-text-size-adjust: 100%;
         }
-        .container {
-            background: #ffffff;
-            border-radius: 0;
-            box-shadow: none;
-            width: 100%;
-            height: 100%;
-            text-align: center;
-            display: flex;
-            flex-direction: column;
+        /* โครงหลัก: มือถือ = เต็มจอ, คอมพิวเตอร์ = การ์ดกลางจอ */
+        .app {
+            width: 100%; max-width: 480px; height: 100dvh;
+            background: #fff; display: flex; flex-direction: column; overflow: hidden;
         }
-        h1 {
-            font-size: 24px;
-            margin-bottom: 10px;
-            color: #e84118;
+        @media (min-width: 600px) and (min-height: 600px) {
+            body { padding: 24px; }
+            .app { height: min(860px, calc(100dvh - 48px)); border-radius: 28px; box-shadow: 0 20px 60px rgba(0,0,0,.16); }
         }
-        p.subtitle {
-            font-size: 14px;
-            color: #718093;
-            margin-bottom: 25px;
+
+        /* หัวแอป (อยู่กับที่) */
+        .topbar {
+            flex: none; text-align: center;
+            padding: calc(14px + env(safe-area-inset-top)) 20px 12px;
+            background: linear-gradient(180deg, #fff, #fff5f2); border-bottom: 1px solid #f1e6e2;
         }
-        .mic-container {
-            margin: 30px 0;
+        h1 { font-size: 22px; color: var(--brand); line-height: 1.25; }
+        .subtitle { font-size: 13px; color: var(--muted); margin-top: 2px; }
+        .cat-chip {
+            margin-top: 8px; display: inline-flex; align-items: center; gap: 6px;
+            padding: 6px 14px; border-radius: 999px; border: 1px solid #ecd9d3; background: #fff;
+            font-size: 13px; color: var(--ink); cursor: pointer;
         }
-        .btn-record {
-            background-color: #e84118;
-            color: white;
-            border: none;
-            width: 100px;
-            height: 100px;
-            border-radius: 50%;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-            box-shadow: 0 5px 15px rgba(232, 65, 24, 0.4);
-            transition: all 0.2s ease;
-            display: inline-flex;
-            justify-content: center;
-            align-items: center;
+        .cat-chip:active { background: #fff0ec; }
+
+        /* ส่วนเนื้อหา: เลื่อนได้ ไม่โดนตัด */
+        .content {
+            flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+            padding: 16px 18px calc(20px + env(safe-area-inset-bottom));
+            display: flex; flex-direction: column; gap: 16px;
         }
-        .btn-record:hover {
-            transform: scale(1.05);
-            background-color: #c23616;
-        }
-        .btn-record.recording {
-            background-color: #4cd137;
-            animation: pulse 1.5s infinite;
-        }
-        @keyframes pulse {
-            0% { box-shadow: 0 0 0 0 rgba(76, 209, 55, 0.7); }
-            70% { box-shadow: 0 0 0 20px rgba(76, 209, 55, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(76, 209, 55, 0); }
-        }
-        .result-box {
-            background: #f1f2f6;
-            border-radius: 8px;
-            padding: 12px;
-            margin-top: 8px;
-            min-height: 40px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-        .result-title { font-size: 0; }
+        .card { background: var(--bg); border-radius: 16px; padding: 14px 16px; }
+        .section-title { font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+        /* ผลแปล */
         .result-text {
-            font-size: 18px;
-            color: #2f3640;
-            font-weight: bold;
+            background: #fff7e0; border: 1px solid #f5e1a4; border-radius: 16px;
+            min-height: 92px; padding: 16px; display: flex; align-items: center; justify-content: center;
+            text-align: center; font-size: 17px; line-height: 1.5; font-weight: 700; color: var(--ink);
+            overflow-wrap: anywhere;
         }
-        .sound-presets {
-            margin-top: 25px;
-            display: flex;
-            gap: 10px;
-            justify-content: center;
+
+        /* ปุ่มอัดเสียง */
+        .rec-wrap { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 8px 0; }   /* ดันปุ่มมาอยู่กลางพื้นที่ว่าง ไม่โล่งตอนล่าง */
+        .btn-record {
+            background: linear-gradient(145deg, #ff6b6b, #ee5253); color: #fff; border: none;
+            width: 124px; height: 124px; border-radius: 50%; font-weight: 700; cursor: pointer;
+            box-shadow: 0 8px 25px rgba(238,82,83,.45), inset 0 2px 4px rgba(255,255,255,.4), inset 0 -3px 6px rgba(0,0,0,.2);
+            transition: transform .2s, box-shadow .2s;
+            display: inline-flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px;
+            -webkit-tap-highlight-color: transparent;
         }
+        .btn-record .ico { font-size: 34px; line-height: 1; }
+        .btn-record .lbl { font-size: 15px; }
+        .btn-record:hover { transform: scale(1.05); }
+        .btn-record:active { transform: scale(.95); }
+        .btn-record.recording { background: #4cd137; animation: pulse 1.5s infinite; }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(76,209,55,.7); }
+            70% { box-shadow: 0 0 0 22px rgba(76,209,55,0); }
+            100% { box-shadow: 0 0 0 0 rgba(76,209,55,0); }
+        }
+        .rec-hint { font-size: 13px; color: var(--muted); text-align: center; }
+
+        /* เลือกความหมาย (โผล่หลังอัดเสียง) */
+        .intent-card { display: none; background: #fff3cd; border: 1px dashed var(--brand); border-radius: 14px; padding: 12px; text-align: center; }
+        .intent-card p { font-size: 13px; font-weight: 700; color: var(--brand); margin-bottom: 8px; }
+
+        /* ปุ่มหมวด (ใช้ทั้งเลือกความหมายและตัวอย่าง) */
+        .preset-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        @media (min-width: 360px) { .preset-grid.cols4 { grid-template-columns: repeat(2, 1fr); } }
         .btn-preset {
-            background: #fbc531;
-            border: none;
-            padding: 8px 14px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 13px;
-            font-weight: bold;
-            color: #2f3640;
-            transition: background 0.2s;
+            background: var(--accent); border: none; min-height: 44px; padding: 8px 10px; border-radius: 12px;
+            font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; transition: background .2s, transform .1s;
+            -webkit-tap-highlight-color: transparent;
         }
-        .btn-preset:hover {
-            background: #e1b12c;
+        .btn-preset:hover { background: #e1b12c; }
+        .btn-preset:active { transform: scale(.96); }
+
+        /* ประวัติ */
+        .clear-link { background: none; border: none; color: var(--brand); font-size: 12px; cursor: pointer; padding: 4px 6px; }
+        #historyList { max-height: 150px; overflow-y: auto; font-size: 13px; line-height: 1.5; color: #57606f; background: #fff; border-radius: 10px; padding: 8px 10px; overflow-wrap: anywhere; }
+        .hist-row { padding: 5px 0; border-bottom: 1px solid #eee; }
+        .hist-row:last-child { border-bottom: none; }
+        .hist-time { color: #a4b0be; font-size: 11px; }
+
+        /* จอเตี้ย (มือถือแนวนอน): ย่อปุ่มอัดเสียงให้พอดี */
+        @media (max-height: 520px) {
+            .btn-record { width: 88px; height: 88px; }
+            .btn-record .ico { font-size: 26px; } .btn-record .lbl { font-size: 12px; }
+            .result-text { min-height: 64px; font-size: 15px; padding: 10px; }
+            .topbar { padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: 8px; }
+            h1 { font-size: 18px; } .cat-chip { margin-top: 4px; padding: 3px 12px; }
         }
+        @media (prefers-reduced-motion: reduce) { .btn-record.recording { animation: none; } }
     </style>
-    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.21.0/dist/tf.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.21.0/dist/tf.min.js"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('sw.js').catch(err => console.log('SW registration failed:', err));
@@ -119,23 +120,25 @@
     </script>
 </head>
 <body>
-
-    <div class="container">
+<div class="app">
+    <header class="topbar">
         <h1>🐾 Cat Translator</h1>
-        <p class="subtitle">ระบบบันทึกและแปลเสียงแมวอัจฉริยะ (MeowTalk Style)</p>
+        <p class="subtitle">ระบบบันทึกและแปลเสียงแมวอัจฉริยะ</p>
+        <button type="button" class="cat-chip" onclick="changeCat()" title="แตะเพื่อเปลี่ยนชื่อน้องแมว">🐱 <span id="currentCat">แมวของฉัน</span> ✏️</button>
+    </header>
 
-        <div style="margin: 15px; display: flex; align-items: center; justify-content: space-between; background: #f1f2f6; padding: 6px 10px; border-radius: 6px;">
-            <span id="currentCat" style="font-size: 13px; font-weight: bold; color: #2f3640;">🐱 แมวของฉัน (Default)</span>
+    <main class="content">
+        <div id="resultText" class="result-text">กดปุ่มเพื่อเริ่มฟังเสียงน้องแมวกันเลย 🐱</div>
+
+        <div class="rec-wrap">
+            <button id="recordBtn" class="btn-record" onclick="toggleRecord()"><span class="ico">🎤</span><span class="lbl">กดอัดเสียง</span></button>
+            <div id="recHint" class="rec-hint">แตะเพื่ออัดเสียงน้องแมว</div>
         </div>
 
-        <div class="mic-container">
-            <button id="recordBtn" class="btn-record" onclick="toggleRecord()">กดอัดเสียง</button>
-        </div>
-
-        <!-- ส่วนเลือกหมวดหมู่ตอนสอน AI แบบ MeowTalk -->
-        <div id="intentSelector" style="display:none; margin-bottom: 15px; background: #fff3cd; padding: 10px; border-radius: 8px; border: 1px dashed #e84118;">
-            <p style="font-size: 12px; font-weight: bold; color: #e84118; margin-bottom: 6px;">เลือกความหมายของเสียงนี้เพื่อสอน AI:</p>
-            <div style="display: flex; gap: 5px; justify-content: center; flex-wrap: wrap;">
+        <!-- เลือกความหมายตอนสอน AI แบบ MeowTalk -->
+        <div id="intentSelector" class="intent-card">
+            <p>เลือกความหมายของเสียงนี้เพื่อสอน AI:</p>
+            <div class="preset-grid">
                 <button class="btn-preset" onclick="saveIntent('hungry')">🍲 หิวข้าว</button>
                 <button class="btn-preset" onclick="saveIntent('angry')">😾 โกรธ</button>
                 <button class="btn-preset" onclick="saveIntent('happy')">😻 มีความสุข</button>
@@ -143,30 +146,27 @@
             </div>
         </div>
 
-        <div id="resultText" class="result-text">กดปุ่มเพื่อเริ่มฟังเสียงน้องแมวกันเลย 🐱</div>
+        <!-- ประวัติการแปล -->
+        <section class="card">
+            <div class="section-title"><span>📜 ประวัติเสียงล่าสุด</span><button type="button" class="clear-link" onclick="clearHistory()">ล้างประวัติ</button></div>
+            <div id="historyList">ยังไม่มีประวัติการอัดเสียง</div>
+        </section>
 
-        <!-- ประวัติการแปล (History) -->
-        <div style="margin-top: 20px; text-align: left;">
-            <div style="font-size: 13px; font-weight: bold; color: #718093; margin-bottom: 5px; display: flex; justify-content: space-between;">
-                <span>📜 ประวัติเสียงล่าสุด</span>
-                <span style="cursor: pointer; color: #e84118; font-size: 11px;" onclick="clearHistory()">ล้างประวัติ</span>
+        <section>
+            <div class="section-title"><span>ตัวอย่างความหมายเสียงแมว (แตะเพื่อดู)</span></div>
+            <div class="preset-grid">
+                <button class="btn-preset" onclick="simulateResult('happy')">😻 มีความสุข</button>
+                <button class="btn-preset" onclick="simulateResult('hungry')">🍲 หิวข้าว</button>
+                <button class="btn-preset" onclick="simulateResult('angry')">😾 โกรธ</button>
+                <button class="btn-preset" onclick="simulateResult('pain')">😿 เจ็บปวด</button>
+                <button class="btn-preset" onclick="simulateResult('hunting')">🐁 ล่าเหยื่อ</button>
+                <button class="btn-preset" onclick="simulateResult('greeting')">👋 ทักทาย</button>
+                <button class="btn-preset" onclick="simulateResult('resting')">💤 พักผ่อน</button>
+                <button class="btn-preset" onclick="simulateResult('mating')">🐾 เรียกหาคู่</button>
             </div>
-            <div id="historyList" style="max-height: 100px; overflow-y: auto; font-size: 12px; background: #f8f9fa; padding: 8px; border-radius: 6px; color: #57606f;">
-                ยังไม่มีประวัติการอัดเสียง
-            </div>
-        </div>
-
-        <div class="sound-presets" style="flex-wrap: wrap;">
-            <button class="btn-preset" onclick="simulateResult('happy')">😻 มีความสุข</button>
-            <button class="btn-preset" onclick="simulateResult('hungry')">🍲 หิวข้าว</button>
-            <button class="btn-preset" onclick="simulateResult('angry')">😾 โกรธ</button>
-            <button class="btn-preset" onclick="simulateResult('pain')">😿 เจ็บปวด</button>
-            <button class="btn-preset" onclick="simulateResult('hunting')">🐁 ล่าเหยื่อ</button>
-            <button class="btn-preset" onclick="simulateResult('greeting')">👋 ทักทาย</button>
-            <button class="btn-preset" onclick="simulateResult('resting')">💤 พักผ่อน</button>
-            <button class="btn-preset" onclick="simulateResult('mating')">🐾 เรียกหาคู่</button>
-        </div>
-    </div>
+        </section>
+    </main>
+</div>
 
     <script>
         let historyData = JSON.parse(localStorage.getItem('catHistory') || '[]');
@@ -187,25 +187,39 @@
             mating: "🐾 (เรียกหาคู่): มีใครได้ยินเสียงเรียกของฉันบ้างไหม"
         };
 
-        document.getElementById('currentCat').textContent = '🐱 ' + currentCatName;
+        setCatLabel();
         renderHistory();
+
+        function setCatLabel() {
+            const el = document.getElementById('currentCat');
+            if (el) el.textContent = currentCatName;
+        }
+        const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        function setRecUI(on) {
+            const btn = document.getElementById('recordBtn');
+            btn.classList.toggle('recording', on);
+            btn.querySelector('.ico').textContent = on ? '👂' : '🎤';
+            btn.querySelector('.lbl').textContent = on ? 'กำลังฟัง...' : 'กดอัดเสียง';
+            const hint = document.getElementById('recHint');
+            if (hint) hint.textContent = on ? 'กำลังอัดเสียง 4 วินาที — แตะอีกครั้งเพื่อหยุด' : 'แตะเพื่ออัดเสียงน้องแมว';
+        }
 
         function changeCat() {
             let name = prompt('กรอกชื่อน้องแมวของคุณ:', currentCatName);
             if (name) {
-                currentCatName = name;
-                localStorage.setItem('catName', name);
-                document.getElementById('currentCat').textContent = '🐱 ' + name;
+                currentCatName = name.trim().slice(0, 30);
+                localStorage.setItem('catName', currentCatName);
+                setCatLabel();
             }
         }
 
         function renderHistory() {
             const list = document.getElementById('historyList');
             if (historyData.length === 0) {
-                list.innerHTML = 'ยังไม่มีประวัติการอัดเสียง';
+                list.textContent = 'ยังไม่มีประวัติการอัดเสียง';
                 return;
             }
-            list.innerHTML = historyData.map(h => `<div style="padding: 3px 0; border-bottom: 1px solid #eee;">[${h.time}] <b>${h.cat}</b>: ${h.text}</div>`).join('');
+            list.innerHTML = historyData.map(h => `<div class="hist-row"><span class="hist-time">${esc(h.time)}</span> <b>${esc(h.cat)}</b>: ${esc(h.text)}</div>`).join('');
         }
 
         function clearHistory() {
@@ -245,6 +259,7 @@
                     };
 
                     mediaRecorder.onstop = () => {
+                        stream.getTracks().forEach(t => t.stop());
                         const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
                         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
                         const fileReader = new FileReader();
@@ -277,7 +292,7 @@
                     let model = null;
                     async function loadCatModel() {
                         try {
-                            model = await tf.loadLayersModel('cat_translator_model.json');
+                            if (typeof tf !== 'undefined') model = await tf.loadLayersModel('cat_translator_model.json');
                         } catch (err) {
                             console.log('Using fallback audio feature extractor');
                         }
@@ -306,32 +321,28 @@
 
                     mediaRecorder.start();
                     isRecording = true;
-                    btn.classList.add('recording');
-                    btn.textContent = 'กำลังฟัง...';
+                    setRecUI(true);
                     resultText.textContent = 'กำลังบันทึกเสียงร้องของน้องแมว... 🎤';
 
                     setTimeout(() => {
                         if (isRecording && mediaRecorder && mediaRecorder.state === 'recording') {
                             mediaRecorder.stop();
                             isRecording = false;
-                            btn.classList.remove('recording');
-                            btn.textContent = 'กดอัดเสียง';
+                            setRecUI(false);
                         }
                     }, 4000);
 
                 } catch (err) {
                     alert('กรุณาอนุญาตให้เข้าถึงไมโครโฟนเพื่อใช้งานระบบแปลเสียงแมวค่ะ');
                     isRecording = false;
-                    btn.classList.remove('recording');
-                    btn.textContent = 'กดอัดเสียง';
+                    setRecUI(false);
                 }
             } else {
                 if (mediaRecorder && mediaRecorder.state === 'recording') {
                     mediaRecorder.stop();
                 }
                 isRecording = false;
-                btn.classList.remove('recording');
-                btn.textContent = 'กดอัดเสียง';
+                setRecUI(false);
             }
         }
 
