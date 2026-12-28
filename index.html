@@ -115,7 +115,13 @@
     <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.21.0/dist/tf.min.js"></script>
     <script>
         if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('sw.js').catch(err => console.log('SW registration failed:', err));
+            // ถ้ามีเวอร์ชันใหม่มาแทน ให้โหลดหน้าใหม่ 1 ครั้งอัตโนมัติ (ไม่ค้างหน้าเก่า)
+            const hadController = !!navigator.serviceWorker.controller;
+            let reloaded = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (hadController && !reloaded) { reloaded = true; location.reload(); }
+            });
+            navigator.serviceWorker.register('sw.js').then((reg) => reg.update()).catch(err => console.log('SW registration failed:', err));
         }
     </script>
 </head>
